@@ -1,0 +1,327 @@
+/* 자녀 상단 프로필 및 달성률 배너 */
+.child-hero-card {
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  background-color: var(--child-accent-soft);
+  border: 2px solid var(--child-accent-border);
+  margin-bottom: 14px;
+}
+
+.child-account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.child-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.child-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.child-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background-color: var(--child-accent);
+  color: #FFFFFF;
+  font-size: 20px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.child-name-title {
+  margin: 0 0 2px;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.child-today-date {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.child-point-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: var(--radius-pill);
+  background-color: #FFFFFF;
+  border: 1.5px solid #FDE68A;
+  color: var(--star-color);
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+}
+
+.child-progress-box {
+  background-color: #FFFFFF;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+}
+
+.child-progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.child-progress-percent {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--child-accent);
+}
+
+/* 자녀 할 일 그룹 헤더 */
+.child-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 2px 10px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.child-section-count {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+/* 자녀 할 일 실행 카드 (넓은 터치 영역) */
+.child-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.child-task-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 76px;
+  padding: 14px 16px;
+  background-color: var(--bg-surface);
+  border: 2px solid var(--border-light);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+  transition: transform 0.1s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.child-task-item:not(.is-completed) {
+  border-left: 6px solid var(--child-accent);
+}
+
+.child-task-item:active {
+  transform: scale(0.99);
+}
+
+.child-check-circle {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  border: 2.5px solid var(--child-accent);
+  background-color: var(--child-accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+}
+
+.child-task-item.is-completed .child-check-circle {
+  background-color: #64748B;
+  border-color: #64748B;
+  color: #FFFFFF;
+}
+
+.child-task-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.child-task-content .task-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary);
+  word-break: keep-all;
+}
+
+.child-task-content .task-desc {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.child-task-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.undo-hint {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748B;
+}
+
+/* 모두 완료 배너 */
+.all-done-card {
+  padding: 24px 16px;
+  text-align: center;
+  background-color: var(--success-soft);
+  border: 1.5px solid #86EFAC;
+  border-radius: var(--radius-md);
+  color: #166534;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* 보상 가게 및 포인트 기록 */
+.reward-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.reward-card {
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.reward-info h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.reward-info p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.reward-action-btn {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 700;
+  background-color: var(--child-accent);
+  color: #FFFFFF;
+  white-space: nowrap;
+  min-height: 40px;
+}
+
+.reward-action-btn:disabled {
+  background-color: #E2E8F0;
+  color: #64748B;
+  cursor: not-allowed;
+}
+
+.ledger-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ledger-item {
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ledger-reason {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ledger-time {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.ledger-amount {
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.ledger-amount.is-plus {
+  color: var(--success);
+}
+
+.ledger-amount.is-minus {
+  color: var(--danger);
+}
+
+/* 자녀 화면 하단 고정 내비게이션 */
+.child-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  background-color: #FFFFFF;
+  border-top: 1px solid var(--border-light);
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+}
+
+.child-bottom-nav-inner {
+  max-width: 680px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.bottom-nav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 52px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.bottom-nav-btn.active {
+  background-color: var(--child-accent-soft);
+  color: var(--child-accent);
+}

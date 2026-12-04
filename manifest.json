@@ -1,0 +1,26 @@
+{
+  "name": "Kids To-Do - 가족 공동 할 일 관리",
+  "short_name": "Kids To-Do",
+  "description": "부모와 자녀가 실시간으로 할 일을 공유하고 별 포인트와 보상으로 습관을 형성하는 가족 PWA",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F6FA",
+  "theme_color": "#4F46E5",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

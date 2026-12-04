@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="theme-color" content="#4F46E5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Kids To-Do" />
+  <title>Kids To-Do - 가족 공동 할 일 관리</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="./css/common.css" />
+  <link rel="stylesheet" href="./css/parent.css" />
+  <link rel="stylesheet" href="./css/child.css" />
+  <link rel="stylesheet" href="./css/responsive.css" />
+</head>
+<body>
+  <!-- 임시 모드 전용 사용자 전환 바 (Firebase 연결 시 자동 숨김) -->
+  <div id="mock-role-bar" class="mock-bar hidden" role="region" aria-label="임시 모드 사용자 전환">
+    <div class="mock-bar-inner">
+      <div class="mock-badge-wrap">
+        <span class="mock-badge">임시 모드</span>
+        <span class="mock-desc">계정 전환 테스트</span>
+      </div>
+      <div class="mock-role-buttons" id="mock-role-buttons">
+        <button type="button" class="role-switch-btn" data-uid="uid_mom">엄마</button>
+        <button type="button" class="role-switch-btn" data-uid="uid_dad">아빠</button>
+        <button type="button" class="role-switch-btn" data-uid="uid_child1">첫째</button>
+        <button type="button" class="role-switch-btn" data-uid="uid_child2">둘째</button>
+        <button type="button" class="role-switch-btn" data-uid="uid_unregistered">초대체험</button>
+      </div>
+      <button type="button" id="btn-reset-mock" class="mock-reset-btn" title="임시 데이터 초기화">초기화</button>
+    </div>
+  </div>
+
+  <!-- PWA 설치 유도 배너 (브라우저가 beforeinstallprompt 지원 시 표시) -->
+  <div id="pwa-install-banner" class="pwa-banner hidden" role="region" aria-label="앱 설치 안내">
+    <div class="pwa-banner-inner">
+      <div class="pwa-banner-text">
+        <strong>홈 화면에 Kids To-Do 설치</strong>
+        <span>앱처럼 전체 화면으로 빠르게 열고 오프라인에서도 확인할 수 있습니다.</span>
+      </div>
+      <div class="pwa-banner-actions">
+        <button type="button" id="btn-pwa-install" class="btn btn-primary btn-sm">설치</button>
+        <button type="button" id="btn-pwa-dismiss" class="btn btn-secondary btn-sm">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 메인 앱 컨테이너 -->
+  <main id="app-root" class="app-root">
+    <!-- 1. 초기 인증 상태 확인 로딩 화면 -->
+    <section id="auth-loading-view" class="auth-screen" aria-label="로그인 상태 확인 중">
+      <div class="auth-card auth-loading-card">
+        <div class="spinner" aria-hidden="true"></div>
+        <h1 class="auth-title">로그인 상태 확인 중</h1>
+        <p class="auth-subtitle">저장된 가족 계정과 최신 할 일을 불러오고 있습니다.</p>
+      </div>
+    </section>
+
+    <!-- 2. Google 로그인 화면 -->
+    <section id="auth-login-view" class="auth-screen hidden" aria-label="Google 로그인"></section>
+
+    <!-- 3. 가족 생성 / 초대 코드 입력 / 부모 승인 대기 화면 -->
+    <section id="auth-pending-view" class="auth-screen hidden" aria-label="가족 공간 설정 및 승인 대기"></section>
+
+    <!-- 4. 부모 대시보드 화면 -->
+    <section id="parent-view" class="view-section hidden" aria-label="부모 대시보드"></section>
+
+    <!-- 5. 자녀 메인 화면 (첫째/둘째 공통 구조 + 자녀별 이름·색상 테마) -->
+    <section id="child-view" class="view-section hidden" aria-label="자녀 할 일 화면"></section>
+  </main>
+
+  <!-- 할 일 추가/수정 모달 -->
+  <div id="task-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="task-modal-title" class="modal-title">새 할 일 추가</h2>
+        <button type="button" id="btn-close-modal" class="icon-btn" aria-label="닫기">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="task-form" class="task-form">
+        <input type="hidden" id="input-template-id" name="templateId" value="" />
+
+        <div class="form-group">
+          <label for="input-title" class="form-label">할 일 제목 <span class="required">*</span></label>
+          <input type="text" id="input-title" name="title" class="form-input" placeholder="예: 수학 익힘책 2쪽 풀기" maxlength="60" required />
+        </div>
+
+        <div class="form-group">
+          <label for="input-description" class="form-label">상세 설명</label>
+          <textarea id="input-description" name="description" class="form-textarea" rows="2" placeholder="채점까지 완료하고 책상 정리하기" maxlength="160"></textarea>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="input-target-child" class="form-label">담당 자녀</label>
+            <select id="input-target-child" name="targetChild" class="form-select">
+              <option value="child_1">첫째</option>
+              <option value="child_2">둘째</option>
+              <option value="both">첫째와 둘째 모두</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="input-repeat-type" class="form-label">반복 유형</label>
+            <select id="input-repeat-type" name="repeatType" class="form-select">
+              <option value="daily">매일</option>
+              <option value="weekdays">평일 (월~금)</option>
+              <option value="weekends">주말 (토~일)</option>
+              <option value="custom">매주 특정 요일</option>
+              <option value="once">일회성</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="weekday-selector-group" class="form-group hidden">
+          <span class="form-label">반복 요일 선택</span>
+          <div class="weekday-grid">
+            <label class="weekday-chip"><input type="checkbox" name="weekdays" value="1" /><span>월</span></label>
+            <label class="weekday-chip"><input type="checkbox" name="weekdays" value="2" /><span>화</span></label>
+            <label class="weekday-chip"><input type="checkbox" name="weekdays" value="3" /><span>수</span></label>
+            <label class="weekday-chip"><input type="checkbox" name="weekdays" value="4" /><span>목</span></label>
+            <label class="weekday-chip"><input type="checkbox" name="weekdays" value="5" /><span>금</span></label>
+            <label class="weekday-chip"><input type="checkbox" name="weekdays" value="6" /><span>토</span></label>
+            <label class="weekday-chip"><input type="checkbox" name="weekdays" value="0" /><span>일</span></label>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="input-start-date" class="form-label">시작 날짜</label>
+            <input type="date" id="input-start-date" name="startDate" class="form-input" required />
+          </div>
+
+          <div class="form-group">
+            <label for="input-end-date" class="form-label">종료 날짜 (선택)</label>
+            <input type="date" id="input-end-date" name="endDate" class="form-input" />
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="input-importance" class="form-label">중요도</label>
+            <select id="input-importance" name="importance" class="form-select">
+              <option value="normal">일반 (1점)</option>
+              <option value="important">중요 (2점)</option>
+              <option value="special">특별 (3점)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="input-points" class="form-label">별 포인트</label>
+            <input type="number" id="input-points" name="points" class="form-input" min="0" max="50" value="1" required />
+          </div>
+
+          <div class="form-group">
+            <label for="input-sort-order" class="form-label">정렬 순서</label>
+            <input type="number" id="input-sort-order" name="sortOrder" class="form-input" min="1" max="99" value="10" required />
+          </div>
+        </div>
+
+        <p id="task-edit-hint" class="form-hint hidden">
+          템플릿을 수정하면 오늘 미완료 항목과 미래 일정에 반영되며, 과거 완료 기록은 그대로 보존됩니다.
+        </p>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-modal" class="btn btn-secondary">취소</button>
+          <button type="submit" id="btn-submit-task" class="btn btn-primary">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 보상 추가/수정 모달 -->
+  <div id="reward-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="reward-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="reward-modal-title" class="modal-title">보상 등록</h2>
+        <button type="button" id="btn-close-reward-modal" class="icon-btn" aria-label="닫기">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="reward-form" class="task-form">
+        <input type="hidden" id="input-reward-id" name="rewardId" value="" />
+
+        <div class="form-group">
+          <label for="input-reward-title" class="form-label">보상 이름 <span class="required">*</span></label>
+          <input type="text" id="input-reward-title" name="title" class="form-input" placeholder="예: 가족 영화 선택권" maxlength="50" required />
+        </div>
+
+        <div class="form-group">
+          <label for="input-reward-desc" class="form-label">설명</label>
+          <textarea id="input-reward-desc" name="description" class="form-textarea" rows="2" placeholder="주말 저녁 가족이 함께 볼 영화를 직접 고르기" maxlength="160"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="input-reward-points" class="form-label">필요 별 포인트 <span class="required">*</span></label>
+          <input type="number" id="input-reward-points" name="requiredPoints" class="form-input" min="1" max="10000" value="50" required />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-reward-modal" class="btn btn-secondary">취소</button>
+          <button type="submit" class="btn btn-primary">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

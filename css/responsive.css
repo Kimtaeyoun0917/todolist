@@ -1,0 +1,48 @@
+@media (min-width: 640px) {
+  .app-root {
+    padding: 22px 24px 96px;
+  }
+
+  .modal-overlay {
+    align-items: center;
+    padding: 20px;
+  }
+
+  .modal-sheet {
+    border-radius: var(--radius-lg);
+    padding: 24px;
+  }
+
+  .reward-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .parent-desktop-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  #child-view {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 360px) {
+  .form-row-2,
+  .form-row-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .child-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}

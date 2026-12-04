@@ -1,0 +1,120 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 공통 헬퍼 함수
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function memberPath(familyId) {
+      return /databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid);
+    }
+
+    function isActiveFamilyMember(familyId) {
+      return isSignedIn()
+        && exists(memberPath(familyId))
+        && get(memberPath(familyId)).data.isActive == true;
+    }
+
+    function isParent(familyId) {
+      return isActiveFamilyMember(familyId)
+        && get(memberPath(familyId)).data.role == 'parent';
+    }
+
+    function isChildOf(familyId, childId) {
+      return isActiveFamilyMember(familyId)
+        && get(memberPath(familyId)).data.role == 'child'
+        && get(memberPath(familyId)).data.childId == childId;
+    }
+
+    // 1. 사용자 프로필 (본인 UID만 읽기 가능, 수정은 Cloud Functions Admin SDK 전용)
+    match /userProfiles/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // 2. 초대 코드 글로벌 조회 인덱스 (Cloud Functions 전용)
+    match /inviteLookup/{code} {
+      allow read, write: if false;
+    }
+
+    // 3. 가족 공간
+    match /families/{familyId} {
+      allow read: if isActiveFamilyMember(familyId);
+      allow create, update, delete: if false; // Cloud Functions 전용
+
+      // 가족 구성원 (역할/권한 임의 변경 차단 -> Cloud Functions 전용)
+      match /members/{uid} {
+        allow read: if isParent(familyId) || (isActiveFamilyMember(familyId) && request.auth.uid == uid);
+        allow write: if false;
+      }
+
+      // 자녀 정보 (포인트 잔액 pointBalance는 Cloud Functions 트랜잭션 전용)
+      match /children/{childId} {
+        allow read: if isParent(familyId) || isChildOf(familyId, childId);
+        // 부모는 이름/아바타/색상 등 프로필만 수정 가능, pointBalance 변경 차단
+        allow update: if isParent(familyId)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['pointBalance']);
+        allow create, delete: if false;
+      }
+
+      // 초대 코드 및 가입 승인 요청 (부모만 조회, 생성/검증/승인은 Cloud Functions 전용)
+      match /invites/{inviteCode} {
+        allow read: if isParent(familyId);
+        allow write: if false;
+      }
+
+      match /joinRequests/{requestUid} {
+        allow read: if isParent(familyId) || (isSignedIn() && request.auth.uid == requestUid);
+        allow write: if false;
+      }
+
+      // 반복 할 일 템플릿 (부모만 추가/수정/삭제)
+      match /taskTemplates/{templateId} {
+        allow read: if isParent(familyId)
+          || (isActiveFamilyMember(familyId) && isChildOf(familyId, resource.data.childId));
+        allow create, update, delete: if isParent(familyId);
+      }
+
+      // 날짜별 할 일
+      // - 완료/취소 및 포인트 지급/회수는 Cloud Functions(toggleTaskCompletion) 트랜잭션으로 처리
+      // - 부모는 신규 생성, 스냅샷 수정(status/completedAt/completedBy 제외), 삭제 가능
+      match /dailyTasks/{taskId} {
+        allow read: if isParent(familyId)
+          || (isActiveFamilyMember(familyId) && isChildOf(familyId, resource.data.childId));
+        allow create: if isParent(familyId)
+          && request.resource.data.status == 'pending'
+          && request.resource.data.completedAt == null;
+        allow update: if isParent(familyId)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'completedAt', 'completedBy']);
+        allow delete: if isParent(familyId);
+      }
+
+      // 포인트 원장 (삭제·임의 수정 절대 금지 -> Cloud Functions 트랜잭션 전용)
+      match /rewardLedger/{ledgerId} {
+        allow read: if isParent(familyId)
+          || (isActiveFamilyMember(familyId) && isChildOf(familyId, resource.data.childId));
+        allow write: if false;
+      }
+
+      // 보상 목록 (가족 전체 읽기, 부모만 등록/수정/삭제)
+      match /rewards/{rewardId} {
+        allow read: if isActiveFamilyMember(familyId);
+        allow create, update, delete: if isParent(familyId);
+      }
+
+      // 보상 신청 내역 (신청·승인·거절·지급완료·환불은 Cloud Functions 트랜잭션 전용)
+      match /redemptions/{redemptionId} {
+        allow read: if isParent(familyId)
+          || (isActiveFamilyMember(familyId) && isChildOf(familyId, resource.data.childId));
+        allow write: if false;
+      }
+    }
+
+    // 그 외 모든 경로 차단
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
